@@ -1,0 +1,221 @@
+overview
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpendWise Tracker</title>
+  <style>
+    /* --- CSS STYLING --- */
+    :root {
+      --primary: #4f46e5;
+      --danger: #ef4444;
+      --background: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--background);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 550px;
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 { 
+      text-align: center; 
+      color: var(--primary); 
+      margin-top: 0; 
+    }
+
+    .total-card {
+      background: #e0e7ff;
+      padding: 1rem;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: bold;
+      margin-bottom: 1.5rem;
+    }
+
+    form {
+      display: grid;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    input, select, button {
+      padding: 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover { 
+      opacity: 0.9; 
+    }
+
+    .expense-list { 
+      list-style: none; 
+      padding: 0; 
+      margin: 0; 
+    }
+
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .expense-details span { 
+      display: block; 
+    }
+    
+    .expense-title { 
+      font-weight: bold; 
+    }
+    
+    .expense-meta { 
+      font-size: 0.85rem; 
+      color: #64748b; 
+    }
+
+    .right-side {
+      display: flex;
+      align-items: center;
+    }
+
+    .expense-amount {
+      margin-right: 1rem; 
+      font-weight: bold;
+    }
+
+    .delete-btn {
+      background-color: var(--danger);
+      padding: 0.4rem 0.75rem;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <h1>SpendWise Tracker</h1>
+    
+    <div class="total-card">
+      Total Spent: <span id="total-amount">$0.00</span>
+    </div>
+
+    <form id="expense-form">
+      <input type="text" id="description" placeholder="Description (e.g., Coffee)" required />
+      <input type="number" step="0.01" id="amount" placeholder="Amount ($)" required />
+      <select id="category">
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Bills">Bills</option>
+      </select>
+      <input type="date" id="date" required />
+      <button type="submit">Add Expense</button>
+    </form>
+
+    <ul id="expense-list" class="expense-list"></ul>
+  </div>
+
+  <script>
+    // Load initial seed data if localStorage is empty
+    const defaultExpenses = [
+      { id: 1, description: 'Groceries', amount: 45.50, category: 'Food', date: '2026-06-28' },
+      { id: 2, description: 'Gas refill', amount: 30.00, category: 'Transport', date: '2026-06-29' }
+    ];
+
+    // Initialize local storage database
+    let expenses = JSON.parse(localStorage.getItem('expenses'));
+    if (!expenses) {
+      expenses = defaultExpenses;
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+    }
+
+    const expenseForm = document.getElementById('expense-form');
+    const expenseList = document.getElementById('expense-list');
+    const totalAmountSpan = document.getElementById('total-amount');
+
+    // Function to render expenses to screen and compute totals
+    function updateUI() {
+      expenseList.innerHTML = '';
+      let total = 0;
+
+      expenses.forEach((expense) => {
+        total += expense.amount;
+
+        const li = document.createElement('li');
+        li.className = 'expense-item';
+        li.innerHTML = `
+          <div class="expense-details">
+            <span class="expense-title">${expense.description}</span>
+            <span class="expense-meta">${expense.category} | ${expense.date}</span>
+          </div>
+          <div class="right-side">
+            <span class="expense-amount">-$${expense.amount.toFixed(2)}</span>
+            <button class="delete-btn" onclick="deleteExpense(${expense.id})">Delete</button>
+          </div>
+        `;
+        expenseList.appendChild(li);
+      });
+
+      totalAmountSpan.innerText = `$${total.toFixed(2)}`;
+    }
+
+    // Handle Form submission (Creating an expense)
+    expenseForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const newExpense = {
+        id: Date.now(),
+        description: document.getElementById('description').value,
+        amount: parseFloat(document.getElementById('amount').value),
+        category: document.getElementById('category').value,
+        date: document.getElementById('date').value
+      };
+
+      expenses.push(newExpense);
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+      
+      updateUI();
+      expenseForm.reset();
+    });
+
+    // Handle deletion
+    window.deleteExpense = function(id) {
+      expenses = expenses.filter(expense => expense.id !== id);
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+      updateUI();
+    };
+
+    // Initial render when the browser starts up
+    updateUI();
+  </script>
+</body>
+</html>
